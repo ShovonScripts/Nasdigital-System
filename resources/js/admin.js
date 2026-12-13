@@ -142,6 +142,7 @@
         const search = $('[data-icon-search]', modal);
         const options = $$('.icon-option', modal);
         let activeInput = null;
+        let lastTrigger = null;
 
         function selectedValue() {
             return activeInput ? activeInput.value.trim() : '';
@@ -175,6 +176,7 @@
         function close() {
             modal.hidden = true;
             document.body.classList.remove('modal-open');
+            if (lastTrigger && lastTrigger.focus) lastTrigger.focus();
         }
 
         $$('[data-icon-close]', modal).forEach((btn) =>
@@ -221,8 +223,8 @@
 
             preview.addEventListener('click', () => {
                 activeInput = hidden;
+                lastTrigger = preview;
                 open();
-                if (preview.focus) preview.focus();
             });
             clearBtn && clearBtn.addEventListener('click', () => {
                 hidden.value = '';

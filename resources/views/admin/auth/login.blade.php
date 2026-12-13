@@ -142,6 +142,39 @@
             background: var(--surface);
             box-shadow: 0 0 0 3px var(--gold-softer);
         }
+        .field__password {
+            position: relative;
+        }
+        .field__password .field__input {
+            padding-right: 44px;
+        }
+        .field__toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--ink-3);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 160ms ease, background 160ms ease;
+        }
+        .field__toggle:hover {
+            color: var(--gold-strong);
+            background: var(--gold-softer);
+        }
+        .field__toggle:focus-visible,
+        .btn:focus-visible,
+        .auth__foot a:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+        }
         .auth__row {
             display: flex;
             align-items: center;
@@ -176,11 +209,12 @@
             cursor: pointer;
             transition: background 160ms ease, box-shadow 160ms ease;
         }
-        .btn:hover {
+        .btn:hover:not(:disabled) {
             background: rgba(201, 161, 92, 0.22);
             box-shadow: 0 0 0 3px var(--gold-softer);
         }
-        .btn:active { transform: translateY(1px); }
+        .btn:active:not(:disabled) { transform: translateY(1px); }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
         .auth__foot {
             margin-top: 24px;
             text-align: center;
@@ -231,7 +265,12 @@
                 </div>
                 <div class="field">
                     <label class="field__label" for="password">Password</label>
-                    <input class="field__input" id="password" type="password" name="password" placeholder="••••••••••••" required autocomplete="current-password">
+                    <div class="field__password">
+                        <input class="field__input" id="password" type="password" name="password" placeholder="••••••••••••" required autocomplete="current-password">
+                        <button type="button" class="field__toggle" id="togglePassword" aria-label="Show password" aria-pressed="false">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="auth__row">
                     <label class="auth__remember">
@@ -239,7 +278,7 @@
                         <span>Remember me</span>
                     </label>
                 </div>
-                <button type="submit" class="btn">Sign In</button>
+                <button type="submit" class="btn" id="loginSubmit">Sign In</button>
             </form>
 
             <p class="auth__foot">
@@ -247,5 +286,27 @@
             </p>
         </div>
     </div>
+    <script>
+        (function () {
+            var pw = document.getElementById('password');
+            var toggle = document.getElementById('togglePassword');
+            if (pw && toggle) {
+                toggle.addEventListener('click', function () {
+                    var show = pw.type === 'password';
+                    pw.type = show ? 'text' : 'password';
+                    toggle.setAttribute('aria-pressed', String(show));
+                    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                });
+            }
+            var form = document.querySelector('.auth__card form');
+            var btn = document.getElementById('loginSubmit');
+            if (form && btn) {
+                form.addEventListener('submit', function () {
+                    btn.disabled = true;
+                    btn.textContent = 'Signing in...';
+                });
+            }
+        })();
+    </script>
 </body>
 </html>
