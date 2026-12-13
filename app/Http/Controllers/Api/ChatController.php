@@ -9,9 +9,7 @@ use Illuminate\Http\Request;
 
 class ChatController extends Controller
 {
-    public function __construct(private readonly ChatService $chat)
-    {
-    }
+    public function __construct(private readonly ChatService $chat) {}
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -19,7 +17,7 @@ class ChatController extends Controller
             'message' => ['required', 'string', 'max:2000'],
         ]);
 
-        $sessionId = (string) ($request->input('session_id') ?? md5($request->ip() . $request->userAgent()));
+        $sessionId = (string) ($request->input('session_id') ?? md5($request->ip().$request->userAgent()));
 
         $data = $this->chat->processMessage(
             $sessionId,
@@ -31,7 +29,7 @@ class ChatController extends Controller
             ]
         );
 
-        if (!$data['success']) {
+        if (! $data['success']) {
             return response()->json(['success' => false, 'error' => $data['error']], 429);
         }
 

@@ -36,13 +36,18 @@ export async function fetchHistory() {
   return request('/api/history', context());
 }
 
-export async function requestHuman(caller_name, telegram, latest_message = '') {
-  return request('/api/human', { ...context(), caller_name, telegram, latest_message });
+export async function requestHuman(caller_name, contact_info, contact_platform, latest_message = '') {
+  return request('/api/human', { ...context(), caller_name, contact_info, contact_platform, latest_message });
 }
 
 export function trackVisit() {
   const img = new Image();
   img.src = `/api/visits?res=${window.screen.width}x${window.screen.height}`;
+}
+
+export async function fetchSiteContent() {
+  const res = await fetch('/api/site-content');
+  return res.json();
 }
 
 export function visitCount() {

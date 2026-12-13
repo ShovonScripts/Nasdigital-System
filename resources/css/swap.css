@@ -1,0 +1,202 @@
+/* ================================================================
+   Shared page-swap transition system
+   Mobile  → tactile slide (finger-follow, stamp, edge-light, haptic)
+   Desktop → cinematic curtain sweep (gold panels + seam)
+   ================================================================ */
+
+body {
+    touch-action: pan-y;
+}
+
+.swap-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    overflow: hidden;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+html.page-swipe-active,
+html.page-swipe-active * {
+    cursor: grabbing;
+    user-select: none;
+}
+
+/* ----------------------------------------------------------------
+   MOBILE — tactile slide
+   ---------------------------------------------------------------- */
+
+.swap-overlay--slide {
+    background:
+        radial-gradient(120% 85% at 50% 115%, rgba(201, 162, 39, 0.12), transparent 60%),
+        linear-gradient(135deg, #0a0a0a 0%, #111111 60%, #050505 100%);
+    transform: translateX(100%);
+}
+
+.swap-overlay--slide.swap-overlay--dir-right {
+    transform: translateX(-100%);
+}
+
+/* leading edge light that follows the drag */
+.swap-overlay--slide::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 4px;
+    background: linear-gradient(to bottom, var(--gold-dim, #a07c1a), var(--gold-light, #e8d48b), var(--gold-dim, #a07c1a));
+    box-shadow: 0 0 28px var(--gold-glow, rgba(201, 162, 39, 0.35));
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.swap-overlay--slide.swap-overlay--dir-right::before {
+    left: auto;
+    right: 0;
+}
+
+.swap-overlay--slide.is-dragging::before {
+    opacity: 1;
+}
+
+/* ----------------------------------------------------------------
+   DESKTOP — curtain sweep
+   ---------------------------------------------------------------- */
+
+.swap-overlay--curtain {
+    background: transparent;
+}
+
+.swap-overlay--curtain .swap-curtain {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.5%;
+    background:
+        linear-gradient(135deg, rgba(201, 162, 39, 0.07), transparent 45%),
+        linear-gradient(#0c0c0c, #050505);
+    transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+    will-change: transform;
+}
+
+.swap-curtain--left {
+    left: 0;
+    border-right: 1px solid rgba(201, 162, 39, 0.22);
+    transform: translateX(-101%);
+    box-shadow: 24px 0 60px rgba(0, 0, 0, 0.6);
+}
+
+.swap-curtain--right {
+    right: 0;
+    border-left: 1px solid rgba(201, 162, 39, 0.22);
+    transform: translateX(101%);
+    box-shadow: -24px 0 60px rgba(0, 0, 0, 0.6);
+}
+
+/* gold sheen that sweeps across each panel as it moves */
+.swap-curtain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgba(201, 162, 39, 0.14) 50%, transparent 70%);
+    transform: translateX(-120%);
+}
+
+/* covered state (curtains meet at center) */
+.swap-overlay--curtain.is-cover .swap-curtain--left,
+.swap-overlay--curtain.is-cover .swap-curtain--right {
+    transform: translateX(0);
+}
+
+.swap-overlay--curtain.is-cover .swap-curtain::after {
+    animation: curtainSheen 0.7s ease 0.12s both;
+}
+
+/* gold seam that flares when the curtains meet */
+.swap-seam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: linear-gradient(to bottom, transparent, var(--gold-light, #e8d48b), transparent);
+    box-shadow: 0 0 30px rgba(201, 162, 39, 0.6);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.swap-overlay--curtain.is-cover .swap-seam {
+    opacity: 1;
+}
+
+/* when the curtain is covering, block interaction with the page below */
+.swap-overlay--curtain.is-cover,
+.swap-overlay--slide.is-dragging,
+.swap-overlay--slide.swap-overlay--cover,
+.swap-overlay--curtain.is-reveal {
+    pointer-events: auto;
+}
+
+@keyframes curtainSheen {
+    from { transform: translateX(-120%); }
+    to { transform: translateX(120%); }
+}
+
+/* ----------------------------------------------------------------
+   Destination stamp (shared)
+   ---------------------------------------------------------------- */
+
+.swap-stamp {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Cinzel', 'Georgia', serif;
+    color: var(--gold-light, #e8d48b);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    text-shadow: 0 0 24px rgba(201, 162, 39, 0.45);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.swap-stamp i {
+    font-size: 0.85rem;
+    color: var(--gold, #c9a227);
+}
+
+.swap-overlay--dir-right .swap-stamp i {
+    transform: scaleX(-1);
+}
+
+.swap-stamp.is-visible,
+.swap-overlay--curtain.is-cover .swap-stamp,
+.swap-overlay--slide.swap-overlay--cover .swap-stamp {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+/* ----------------------------------------------------------------
+   Reduced motion — no animation, instant swap handled in JS
+   ---------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .swap-overlay--curtain .swap-curtain,
+    .swap-seam,
+    .swap-stamp,
+    .swap-overlay--slide::before {
+        transition: none;
+        animation: none;
+    }
+}

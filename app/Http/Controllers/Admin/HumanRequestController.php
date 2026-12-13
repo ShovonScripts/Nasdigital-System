@@ -15,7 +15,10 @@ class HumanRequestController extends Controller
         $query = HumanRequest::with('visitor', 'conversation')->latest('requested_at');
 
         if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+            $status = (string) $request->string('status');
+            if (in_array($status, ['pending', 'contacted', 'resolved'], true)) {
+                $query->where('status', $status);
+            }
         }
 
         $requests = $query->paginate(20)->withQueryString();
@@ -34,6 +37,6 @@ class HumanRequestController extends Controller
             'contacted_at' => $data['status'] === 'contacted' ? now() : $humanRequest->contacted_at,
         ]);
 
-        return back()->with('success', 'Human request marked as ' . $data['status'] . '.');
+        return back()->with('success', 'Human request marked as '.$data['status'].'.');
     }
 }

@@ -10,7 +10,7 @@ class EnsureIsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || !$request->user()->isAdmin()) {
+        if (! $request->user() || ! $request->user()->isAdmin()) {
             return redirect()->route('admin.login')->with('error', 'Please sign in as an administrator.');
         }
 

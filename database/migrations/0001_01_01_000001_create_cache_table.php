@@ -12,15 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cache', function (Blueprint $table) {
-            $table->string('key')->primary();
-            $table->mediumText('value');
-            $table->integer('expiration')->index();
+            $table->string('key')->primary();        // Cache key (unique identifier)
+            $table->mediumText('value');             // Serialized cached value
+            $table->integer('expiration')->index();  // Unix timestamp when the entry expires
         });
 
         Schema::create('cache_locks', function (Blueprint $table) {
-            $table->string('key')->primary();
-            $table->string('owner');
-            $table->integer('expiration')->index();
+            $table->string('key')->primary();        // Lock key (unique identifier)
+            $table->string('owner');                 // Token of the process holding the lock
+            $table->integer('expiration')->index();  // Unix timestamp when the lock expires
         });
     }
 

@@ -6,7 +6,7 @@ use App\Models\Conversation;
 use App\Models\HumanRequest;
 use App\Models\Message;
 use App\Models\Visitor;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 
 class ChatService
 {
@@ -24,8 +24,7 @@ class ChatService
         private readonly GroqService $ai,
         private readonly TelegramService $telegram,
         private readonly VisitorProfileService $profile,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{visitor: Visitor, conversation: Conversation}
@@ -42,7 +41,7 @@ class ChatService
             ->orderByDesc('id')
             ->first();
 
-        if (!$conversation) {
+        if (! $conversation) {
             $conversation = Conversation::create($this->conversationAttributes($visitor, $data));
 
             $this->telegram->newChatNotification(
@@ -52,7 +51,7 @@ class ChatService
             );
 
             $visitor->increment('total_conversations');
-        } elseif (!empty($data['current_page'])) {
+        } elseif (! empty($data['current_page'])) {
             $conversation->update(['current_page' => $data['current_page']]);
         }
 
@@ -69,7 +68,7 @@ class ChatService
             return ['success' => false, 'error' => 'Message cannot be empty'];
         }
 
-        if (!$this->checkRateLimit($sessionId)) {
+        if (! $this->checkRateLimit($sessionId)) {
             return ['success' => false, 'error' => 'Too many requests. Please wait a moment.'];
         }
 
@@ -78,7 +77,7 @@ class ChatService
             ->orderByDesc('id')
             ->first();
 
-        if (!$conversation) {
+        if (! $conversation) {
             ['conversation' => $conversation] = $this->init($sessionId, $context);
         }
 
@@ -87,9 +86,11 @@ class ChatService
         $this->saveMessage($conversation, $visitor, 'user', $message);
 
         $history = $conversation->messages()
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->limit(50)
             ->get(['role', 'message'])
+            ->reverse()
+            ->values()
             ->toArray();
 
         $aiResult = $this->ai->generateResponse($message, $history);
@@ -99,8 +100,8 @@ class ChatService
             'ai_latency_ms' => $aiResult['latency_ms'],
         ]);
 
-        $conversation->increment('message_count');
-        $visitor->increment('total_messages');
+        $conversation->increment('message_count', 2);
+        $visitor->increment('total_messages', 2);
 
         $page = $context['current_page'] ?? request()->headers->get('referer', 'https://nasdigital.uk');
 
@@ -130,7 +131,7 @@ class ChatService
             ->orderByDesc('id')
             ->first();
 
-        if (!$conversation) {
+        if (! $conversation) {
             ['conversation' => $conversation] = $this->init($sessionId, $context);
         }
 
@@ -141,7 +142,8 @@ class ChatService
             'latest_message' => $latestMessage,
             'current_page' => $context['current_page'] ?? null,
             'caller_name' => $context['caller_name'] ?? null,
-            'telegram' => $context['telegram'] ?? null,
+            'contact_info' => $context['contact_info'] ?? null,
+            'contact_platform' => $context['contact_platform'] ?? 'whatsapp',
         ]);
 
         $conversation->update([
@@ -154,7 +156,8 @@ class ChatService
             $latestMessage,
             $sessionId,
             $context['caller_name'] ?? $context['name'] ?? 'Anonymous',
-            $context['telegram'] ?? null
+            $context['contact_info'] ?? null,
+            $context['contact_platform'] ?? 'whatsapp'
         );
 
         return [
@@ -170,14 +173,16 @@ class ChatService
             ->orderByDesc('id')
             ->first();
 
-        if (!$conversation) {
+        if (! $conversation) {
             return [];
         }
 
         return $conversation->messages()
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->limit(50)
             ->get(['role', 'message', 'created_at'])
+            ->reverse()
+            ->values()
             ->toArray();
     }
 
@@ -201,18 +206,13 @@ class ChatService
 
     private function checkRateLimit(string $identifier): bool
     {
-        $key = 'chat_rate_' . md5($identifier);
+        $key = 'chat:'.md5($identifier);
 
-        $attempts = (int) Cache::get($key, 0);
-        if ($attempts >= 10) {
+        if (RateLimiter::tooManyAttempts($key, 10)) {
             return false;
         }
 
-        if ($attempts === 0) {
-            Cache::put($key, 1, now()->addSeconds(5));
-        } else {
-            Cache::increment($key);
-        }
+        RateLimiter::hit($key, 60);
 
         return true;
     }

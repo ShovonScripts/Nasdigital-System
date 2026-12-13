@@ -14,13 +14,12 @@ class VisitController extends Controller
     public function __construct(
         private readonly TelegramService $telegram,
         private readonly VisitorProfileService $profile,
-    ) {
-    }
+    ) {}
 
     public function __invoke(Request $request): Response
     {
         $profile = $this->profile->fromRequest($request->all());
-        $sessionId = (string) ($request->input('session_id') ?? md5($profile['ip'] . $request->userAgent()));
+        $sessionId = (string) ($request->input('session_id') ?? md5($profile['ip'].$request->userAgent()));
         $resolution = (string) ($request->input('res') ?? '');
 
         $visitor = Visitor::firstOrCreate(['session_id' => $sessionId], [
@@ -39,8 +38,8 @@ class VisitController extends Controller
 
         $visitor->touch();
 
-        $cooldownKey = 'visit_notify_' . $sessionId;
-        if (!cache()->has($cooldownKey)) {
+        $cooldownKey = 'visit_notify_'.$sessionId;
+        if (! cache()->has($cooldownKey)) {
             cache()->put($cooldownKey, true, now()->addSeconds(5));
 
             $this->telegram->visitNotification([

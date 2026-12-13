@@ -25,8 +25,9 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            if (!Auth::user()->isAdmin()) {
+            if (! Auth::user()->isAdmin()) {
                 Auth::logout();
+
                 return back()->withErrors(['email' => 'This account does not have admin access.']);
             }
 

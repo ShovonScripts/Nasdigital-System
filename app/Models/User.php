@@ -19,10 +19,10 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'is_admin',
+        'name',     // Admin/user's display name (e.g. "Nasir Uddin")
+        'email',    // Login email address (used as credential)
+        'password', // Hashed login password (bcrypt via "hashed" cast)
+        'is_admin', // Flag: when true, the user can access the admin panel
     ];
 
     /**

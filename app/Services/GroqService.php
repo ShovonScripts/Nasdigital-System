@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 class GroqService
 {
     private string $apiKey;
+
     private string $model;
 
     public function __construct()
@@ -18,7 +19,7 @@ class GroqService
     }
 
     /**
-     * @param array<int, array{role: string, message: string}> $history
+     * @param  array<int, array{role: string, message: string}>  $history
      * @return array{response: string, model: string, latency_ms: int, tokens: int, confidence: string}
      */
     public function generateResponse(string $message, array $history = []): array
@@ -59,7 +60,11 @@ class GroqService
 
     private function buildSystemPrompt(): string
     {
-        $context = KnowledgeEntry::where('active', true)->pluck('content')->implode("\n\n");
+        $context = KnowledgeEntry::where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->pluck('content')
+            ->implode("\n\n");
 
         return <<<PROMPT
 You are the official AI Assistant of Mr. Nas (Nasir Uddin).
@@ -104,11 +109,12 @@ PROMPT;
 
             $data = $response->json();
 
-            if (!$response->successful() || !$data) {
+            if (! $response->successful() || ! $data) {
                 Log::warning('Groq API error', [
                     'status' => $response->status(),
                     'body' => substr($response->body(), 0, 500),
                 ]);
+
                 return $this->fallback();
             }
 
@@ -124,6 +130,7 @@ PROMPT;
             ];
         } catch (\Throwable $e) {
             Log::error('Groq API exception', ['message' => $e->getMessage()]);
+
             return $this->fallback();
         }
     }

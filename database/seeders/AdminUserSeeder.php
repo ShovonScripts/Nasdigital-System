@@ -10,18 +10,19 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $random = \Illuminate\Support\Str::random(16);
+        $email = 'admin@nasdigital.uk';
+        $password = 'nasdigital2026';
 
         User::updateOrCreate(
-            ['email' => 'admin@nasdigital.uk'],
+            ['email' => $email],
             [
                 'name' => 'Nasir Uddin',
-                'email' => 'admin@nasdigital.uk',
-                'password' => \Illuminate\Support\Facades\Hash::make($random),
+                'email' => $email,
+                'password' => Hash::make($password),
                 'is_admin' => true,
             ]
         );
 
-        $this->command?->info('Admin credentials -> admin@nasdigital.uk / ' . $random);
+        $this->command?->info("Admin credentials -> {$email} / {$password}");
     }
 }
